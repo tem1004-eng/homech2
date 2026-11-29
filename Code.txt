@@ -1,0 +1,582 @@
+/**
+ * 구미은혜로교회 게시판 서버 (Google Apps Script)
+ * - 누구나: 작성자 이름 + 비밀번호(4자 이상)로 글 등록, 같은 비밀번호로 수정·삭제
+ * - 관리자(본인): 관리자 비밀번호로 로그인하면 모든 글을 비밀번호 없이 수정·삭제
+ * - 좋아요(like)와 조회수(view): 비밀번호 없이 올라갑니다
+ * 스크립트 속성: SHEET_ID, FOLDER_ID (setup 이 자동 저장), ADMIN_PASSWORD
+ */
+const POST_SHEET = 'posts';
+const MEMBER_SHEET = 'members';
+const MEMBER_HEADERS = ['pwHash','name','createdAt'];
+const BIBLE_SHEET = 'bible';
+const BIBLE_HEADERS = ['pwHash','data','updatedAt'];
+const HEADERS = ['id','board','title','author','link','body','createdAt','fileId','fileName','fileType','fileUrl','pwHash','updatedAt','likes','views','parentId'];
+// 답글을 달 수 있는 게시판 (답글은 같은 시트에 parentId 로 연결됩니다)
+const REPLY_BOARDS = ['photo','music','articles'];
+const ALLOWED_BOARDS = ['service','bulletin','wordcard','photo','music','articles','files','shops','news','calendar','staff','vision','mission'];
+// 관리자 비밀번호로만 글을 쓰고 고칠 수 있는 게시판 (교회소개: 우리의 비전, 섬기는 사역, 섬기는 분들 이름)
+const ADMIN_ONLY_BOARDS = ['vision','mission'];
+const MAX_FILE_BYTES = 10 * 1024 * 1024;       // 일반 게시판 파일 한도
+const MAX_FILE_BYTES_FILES = 50 * 1024 * 1024; // 파일공유 게시판 한도
+const LIMITS = { title: 120, author: 40, link: 500, body: 5000 };
+// 사진 게시판: 한 글에 여러 장을 묶을 때 쓰는 구글 드라이브 주소 형식 (업로드 기능이 돌려주는 주소)
+const PHOTO_URL_RE = /^https:\/\/drive\.google\.com\/uc\?export=view&id=[A-Za-z0-9_-]+$/;
+
+// 새 글이 올라왔을 때 구글 캘린더 알림을 보낼 게시판과 이름
+const NOTIFY_BOARDS = { bulletin: '주보', wordcard: '말씀카드', photo: '사진', music: '음악', articles: '좋은 글', files: '파일공유', shops: '좋은가게', news: '선교소식' };
+
+/* ---------- 금지어 목록 (홈페이지와 같은 목록을 유지하세요) ---------- */
+const CENSOR = [
+  {cat:'성적·음란 표현', words:['야동','야설','포르노','porn','섹스','성관계','자위','음란','성인물','누드','노출사진','19금','성매매','조건만남']},
+  {cat:'광고·홍보', words:['카톡문의','카카오톡문의','오픈채팅','텔레그램','수익보장','고수익','부업으로','재택알바','대출상담','할인코드','지금클릭','바로가기클릭','카지노','토토사이트','도박사이트','리딩방','코인리딩']},
+  {cat:'이단성', words:['신천지','이만희','하나님의교회','안상홍','통일교','문선명','세계평화통일가정연합','구원파','여호와의증인','몰몬','모르몬','전능신교','영생교','오대양','이재록']},
+  {cat:'폭력·선정적 내용', words:['살인','살해','폭행','칼부림','고문','잔인','피범벅','시체','자살방법','자해방법','마약','필로폰']},
+  {cat:'타종교', words:['불교','부처님','석가모니','불상','법당','스님','조계종','원불교','천도교','증산교','대종교','이슬람','무함마드','코란','힌두교','점집','사주팔자','타로','무당','부적','굿판','신내림','관세음보살','미륵불']},
+  {cat:'비방·비판적 내용', words:['사기꾼','도둑놈','거짓말쟁이','위선자','협잡꾼','배신자','개새끼','씨발','병신','지랄','꺼져','미친놈','미친년','나쁜놈','나쁜년','나쁜목사','돈만밝히','교회를망','목사를욕','비리목사','횡령목사','사이비목사']},
+  {cat:'정치적 내용', words:['더불어민주당','민주당','국민의힘','국힘','정의당','조국혁신당','개혁신당','진보당','민주노총','한국노총','총선','대선','지방선거','보궐선거','후보자','출마','공천','탄핵','정치인','국회의원','좌파','우파','좌익','우익','종북','빨갱이','친일파','보수진영','진보진영','여당','야당','정치','정권','정권교체','시위','집회','촛불','태극기','광화문집회','좌경','우경','이념']}
+];
+
+/* ---------- 초기 설정 (한 번만 실행) ---------- */
+function setup() {
+  const p = props_();
+  if (!p.getProperty('SHEET_ID')) {
+    const ss = SpreadsheetApp.create('구미은혜로교회 게시판 데이터');
+    p.setProperty('SHEET_ID', ss.getId());
+  }
+  if (!p.getProperty('FOLDER_ID')) {
+    const f = DriveApp.createFolder('구미은혜로교회 게시판 파일');
+    p.setProperty('FOLDER_ID', f.getId());
+  }
+  ensureSheet_(POST_SHEET, HEADERS);
+  Logger.log('SHEET_ID=' + p.getProperty('SHEET_ID'));
+}
+
+/* ---------- 웹 요청 처리 ---------- */
+function doGet(e) {
+  try {
+    const p = (e && e.parameter) || {};
+    if (!ALLOWED_BOARDS.includes(p.board)) return json_({ error: 'unknown board' });
+    const rows = readRows_(postSheet_())
+      .filter(r => String(r.board) === p.board)
+      .sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+    return json_(rows.map(toPost_));
+  } catch (err) {
+    return json_({ error: err.message });
+  }
+}
+
+function doPost(e) {
+  try {
+    const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const admin = isAdmin_(b.adminPassword || b.adminKey);
+    if (b.action === 'check') return json_({ ok: true, admin: admin });
+    if (ADMIN_ONLY_BOARDS.includes(b.board) && ['create','update','delete'].includes(b.action) && !admin) {
+      return json_({ ok: false, error: 'wrong password' });
+    }
+    if (b.action === 'create') return json_(createPost_(b, admin));
+    if (b.action === 'update') return json_(updatePost_(b, admin));
+    if (b.action === 'delete') return json_(deletePost_(b, admin));
+    if (b.action === 'like') return json_({ ok: true, likes: bumpCount_(b, 'likes', b.on === false ? -1 : 1) });
+    if (b.action === 'view') return json_({ ok: true, views: bumpCount_(b, 'views', 1) });
+    if (b.action === 'login') return json_(memberLogin_(b));
+    if (b.action === 'upload') return json_(uploadFile_(b));
+    if (b.action === 'bibleGet') return json_(bibleGet_(b));
+    if (b.action === 'bibleSave') return json_(bibleSave_(b));
+    if (b.action === 'adminStats') return json_(adminStats_(admin));
+    if (b.action === 'bibleStats') return json_(bibleStats_(admin));
+    if (b.action === 'notice') return json_(notice_(b, admin));
+    throw new Error('unknown action');
+  } catch (err) {
+    return json_({ ok: false, error: err.message });
+  }
+}
+
+/* ---------- 글 ---------- */
+function toPost_(r) {
+  // 시트가 날짜로 바꾼 값(예: 2026-11-22)을 다시 YYYY-MM-DD 문자로 되돌립니다. 목회달력 날짜에 필요합니다.
+  const link = r.link instanceof Date
+    ? Utilities.formatDate(r.link, 'Asia/Seoul', 'yyyy-MM-dd')
+    : String(r.link || '');
+  return {
+    id: String(r.id),
+    board: String(r.board),
+    title: String(r.title || ''),
+    author: String(r.author || ''),
+    link: link,
+    body: String(r.body || ''),
+    createdAt: Number(r.createdAt) || 0,
+    fileName: String(r.fileName || ''),
+    fileType: String(r.fileType || ''),
+    fileUrl: String(r.fileUrl || ''),
+    likes: Number(r.likes) || 0,
+    views: Number(r.views) || 0,
+    parentId: String(r.parentId || '')
+  };
+}
+
+function createPost_(b, admin) {
+  if (!ALLOWED_BOARDS.includes(b.board)) throw new Error('unknown board');
+  const parentId = String(b.parentId || '');
+  if (parentId) {
+    // 답글: 답글을 허용한 게시판의 글에만 달 수 있고, 파일은 붙일 수 없습니다.
+    if (!REPLY_BOARDS.includes(b.board)) throw new Error('reply not allowed');
+    const parent = findPost_(parentId);
+    if (String(parent.board) !== String(b.board)) throw new Error('not found');
+    if (b.fileData) throw new Error('reply cannot have a file');
+  }
+  const title = clip_(b.title, LIMITS.title);
+  if (!title) throw new Error('title required');
+  const pw = String(b.password || '');
+  if (!admin && pw.length < 4) throw new Error('password required');
+  // 금지어 검사: 제목, 작성자, 링크, 내용, 파일 이름 (파일을 저장하기 전에 확인합니다)
+  assertClean_([title, b.author, b.link, b.body, b.fileName]);
+  const now = Date.now();
+  const row = {
+    id: Utilities.getUuid(),
+    board: b.board,
+    title: title,
+    author: clip_(b.author, LIMITS.author) || (admin ? '관리자' : ''),
+    link: clip_(b.link, LIMITS.link),
+    body: clip_(b.body, LIMITS.body),
+    createdAt: now,
+    updatedAt: now,
+    pwHash: pw ? hash_(pw) : '',
+    likes: 0,
+    views: 0,
+    parentId: parentId
+  };
+  if (b.fileData) {
+    const f = saveFile_(b);
+    row.fileId = f.id;
+    row.fileName = f.name;
+    row.fileType = f.type;
+    row.fileUrl = f.url;
+  }
+  if (b.board === 'photo' && Array.isArray(b.images) && b.images.length) {
+    // 사진 여러 장을 한 글로 묶습니다. 첫 장은 메인 뷰어용으로 fileUrl 에도 둡니다.
+    const imgs = b.images.slice(0, 10).map(String).filter(u => PHOTO_URL_RE.test(u));
+    if (!imgs.length) throw new Error('no image');
+    row.fileUrl = imgs[0];
+    row.fileType = 'image/jpeg';
+    row.fileName = '';
+    row.body = JSON.stringify({ images: imgs });
+  }
+  appendRow_(postSheet_(), row);
+  if (!parentId) notifyCalendar_(b, title, row.fileUrl);
+  return { ok: true, id: row.id };
+}
+
+function updatePost_(b, admin) {
+  const row = findPost_(b.id);
+  checkPassword_(row, b, admin);
+  const title = clip_(b.title, LIMITS.title);
+  if (!title) throw new Error('title required');
+  // 수정한 내용도 같은 기준으로 검사합니다
+  assertClean_([title, b.link, b.body]);
+  if (['shops','news'].includes(String(row.board))) trashRemovedShopFiles_(row.body, b.body);
+  setRow_(postSheet_(), row._row, {
+    title: title,
+    link: clip_(b.link, LIMITS.link),
+    body: String(row.board) === 'photo' ? row.body : clip_(b.body, LIMITS.body),
+    updatedAt: Date.now()
+  });
+  return { ok: true };
+}
+
+function deletePost_(b, admin) {
+  const row = findPost_(b.id);
+  checkPassword_(row, b, admin);
+  if (row.fileId) {
+    try { DriveApp.getFileById(String(row.fileId)).setTrashed(true); } catch (_) {}
+  }
+  if (['shops','news','photo'].includes(String(row.board))) trashShopFiles_(row.body);
+  const sh = postSheet_();
+  const all = readRows_(sh);
+  // 이 글과, 이 글에 달린 답글·답글의 답글까지 모두 찾아서 지웁니다 (아래에서 위로 지워야 줄 번호가 밀리지 않습니다)
+  const gone = new Set([String(row.id)]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    all.forEach(r => { if (r.parentId && gone.has(String(r.parentId)) && !gone.has(String(r.id))) { gone.add(String(r.id)); grew = true; } });
+  }
+  all.filter(r => gone.has(String(r.id))).map(r => r._row).sort((a, b) => b - a).forEach(n => sh.deleteRow(n));
+  return { ok: true };
+}
+
+/* 좋아요 · 조회수 한 칸을 올리거나 내립니다. 여러 사람이 동시에 눌러도 숫자가 빠지지 않도록 잠금을 씁니다. */
+function bumpCount_(b, field, delta) {
+  if (!ALLOWED_BOARDS.includes(b.board)) throw new Error('unknown board');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = postSheet_();
+    const row = findPost_(b.id);
+    if (String(row.board) !== String(b.board)) throw new Error('not found');
+    const next = Math.max(0, (Number(row[field]) || 0) + delta);
+    setRow_(sh, row._row, { [field]: next });
+    return next;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function checkPassword_(row, b, admin) {
+  // 관리자 전용 게시판의 글은 관리자 비밀번호가 맞아야만 고치거나 지울 수 있습니다.
+  if (ADMIN_ONLY_BOARDS.includes(String(row.board)) && !admin) throw new Error('wrong password');
+  if (admin) return;
+  if (!row.pwHash || hash_(String(b.password || '')) !== String(row.pwHash)) {
+    throw new Error('wrong password');
+  }
+}
+
+function findPost_(id) {
+  const row = readRows_(postSheet_()).find(r => String(r.id) === String(id || ''));
+  if (!row) throw new Error('not found');
+  return row;
+}
+
+/* 좋은 가게 소개: 사진 한 장을 올리고 주소(URL)를 돌려줍니다. 글은 따로 create 로 등록합니다. */
+function uploadFile_(b) {
+  if (!['shops','news','photo'].includes(b.board)) throw new Error('unknown board');
+  if (String(b.password || '').length < 4) throw new Error('password required');
+  if (!b.fileData) throw new Error('no file');
+  if ((b.board === 'shops' || b.board === 'photo') && !String(b.fileType || '').startsWith('image/')) throw new Error('image only');
+  assertClean_([b.fileName]);
+  const f = saveFile_(b);
+  return { ok: true, url: f.url, id: f.id };
+}
+
+/* 가게 수정으로 빠진 사진·지도를 휴지통으로 보냅니다. 새 내용을 읽지 못하면 아무 것도 지우지 않습니다. */
+function trashRemovedShopFiles_(oldBody, newBody) {
+  let n;
+  try { n = JSON.parse(String(newBody || '{}')); } catch (_) { return; }
+  const keep = (n.images || []).concat((n.files || []).map(f => f && f.url), n.mapUrl ? [n.mapUrl] : []).map(String);
+  let o = {};
+  try { o = JSON.parse(String(oldBody || '{}')); } catch (_) { return; }
+  (o.images || []).concat((o.files || []).map(f => f && f.url), o.mapUrl ? [o.mapUrl] : []).forEach(u => {
+    if (keep.includes(String(u))) return;
+    const m = String(u).match(/[?&]id=([^&]+)/);
+    if (m) { try { DriveApp.getFileById(m[1]).setTrashed(true); } catch (_) {} }
+  });
+}
+
+/* 가게를 지울 때 함께 올라간 사진과 지도도 휴지통으로 보냅니다. */
+function trashShopFiles_(body) {
+  try {
+    const d = JSON.parse(String(body || '{}'));
+    const urls = (d.images || []).concat((d.files || []).map(f => f && f.url), d.mapUrl ? [d.mapUrl] : []);
+    urls.forEach(u => {
+      const m = String(u).match(/[?&]id=([^&]+)/);
+      if (m) { try { DriveApp.getFileById(m[1]).setTrashed(true); } catch (_) {} }
+    });
+  } catch (_) {}
+}
+
+function saveFile_(b) {
+  const bytes = Utilities.base64Decode(String(b.fileData));
+  // 파일공유 게시판은 50MB, 나머지 게시판은 10MB까지 올릴 수 있습니다.
+  const limit = b.board === 'files' ? MAX_FILE_BYTES_FILES : MAX_FILE_BYTES;
+  if (bytes.length > limit) throw new Error('file too large');
+  const type = String(b.fileType || 'application/octet-stream');
+  const name = String(b.fileName || 'file').slice(0, 200);
+  const blob = Utilities.newBlob(bytes, type, name);
+  const folder = DriveApp.getFolderById(props_().getProperty('FOLDER_ID'));
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return {
+    id: file.getId(),
+    name: name,
+    type: type,
+    url: 'https://drive.google.com/uc?export=view&id=' + file.getId()
+  };
+}
+
+/* ---------- 구글 캘린더 알림 ---------- */
+// 새 글이 올라오면 내 구글 캘린더에 팝업 알림 일정을 만듭니다. 캘린더 오류가 나도 글 등록은 됩니다.
+function notifyCalendar_(b, title, fileUrl) {
+  const label = NOTIFY_BOARDS[b.board];
+  if (!label) return;
+  try {
+    const cal = CalendarApp.getDefaultCalendar();
+    const now = new Date();
+    const end = new Date(now.getTime() + 30 * 60 * 1000);
+    const lines = ['[' + label + '] 새 글이 올라왔습니다.'];
+    if (b.author) lines.push('올린 사람: ' + b.author);
+    if (fileUrl) lines.push('파일: ' + fileUrl);
+    const ev = cal.createEvent('[' + label + '] ' + title, now, end, { description: lines.join('\n') });
+    ev.addPopupReminder(0);
+  } catch (err) {
+    Logger.log('calendar notify failed: ' + err.message);
+  }
+}
+
+/* ---------- 금지어 검사 도우미 ---------- */
+// 띄어쓰기와 문장부호를 없애고 비교해서 "씨 발"처럼 띄워 쓴 말도 찾습니다.
+function normText_(s) {
+  return String(s || '').toLowerCase().replace(/[\s\-_.,!?~`'"()\[\]{}<>|\/\\:;*#@&^%$+=·…]/g, '');
+}
+
+/* 걸린 분류 이름을 돌려주고, 없으면 빈 문자열을 돌려줍니다. */
+function censorCheck_(texts) {
+  const joined = texts.map(normText_).join('\n');
+  for (const group of CENSOR) {
+    if (group.words.some(w => joined.includes(normText_(w)))) return group.cat;
+  }
+  return '';
+}
+
+function assertClean_(texts) {
+  const bad = censorCheck_(texts);
+  if (bad) throw new Error('등록할 수 없는 내용이 포함되어 있습니다 (' + bad + '). 내용을 고쳐 주세요.');
+}
+
+/* ---------- 관리자 확인 ---------- */
+/* 로그인: 처음 쓰는 비밀번호면 이름을 등록하고, 다음부터는 이름이 맞는지 확인합니다. */
+function memberLogin_(b) {
+  const pw = String(b.password || '');
+  if (pw.length < 4) return { ok: false, error: '비밀번호는 4자 이상 입력해 주세요.' };
+  const sh = ensureSheet_(MEMBER_SHEET, MEMBER_HEADERS);
+  const ph = hash_(pw);
+  const found = readRows_(sh).find(r => String(r.pwHash) === ph);
+  const name = clip_(b.name, LIMITS.author);
+  if (!name) return { ok: true, status: found ? 'exists' : 'new' };
+  if (found) {
+    if (String(found.name).trim() !== name) return { ok: false, error: '이미 다른 사용자가 사용하는 비밀번호입니다. 다른 비밀번호를 사용해 주세요.' };
+    return { ok: true, status: 'exists', name: name };
+  }
+  appendRow_(sh, { pwHash: ph, name: name, createdAt: Date.now() });
+  return { ok: true, status: 'new', name: name };
+}
+
+/* 관리자 전용: 회원 수, 게시판별 글 수, 성경통독 현황 */
+/* ---------- 로그인 안내: 내가 쓴 글과 그 글에 달린 답글 ----------
+   같은 비밀번호면 어느 기기에서든 같은 사람으로 보고, 마지막으로 확인한 답글 번호를 서버에 기억합니다. */
+const NOTICE_BOARDS_ = ['service', 'bulletin', 'photo', 'music', 'articles', 'news'];
+const NOTICE_KEEP_ = 400;
+
+function notice_(b, admin) {
+  const name = String(b.name || '').slice(0, 40);
+  const pw = String(b.password || '');
+  if (!name || !pw) return { ok: false, error: 'login required' };
+  const ph = hash_(pw);
+  const isMember = readRows_(ensureSheet_(MEMBER_SHEET, MEMBER_HEADERS)).some(r => String(r.pwHash) === ph);
+  if (!admin && !isMember) return { ok: false, error: 'login required' };
+
+  const rows = readRows_(postSheet_()).filter(r => NOTICE_BOARDS_.includes(String(r.board)));
+  const mine = rows.filter(r => !r.parentId && String(r.author) === name);
+  const myBoard = {};
+  mine.forEach(r => { myBoard[String(r.id)] = String(r.board); });
+  const replies = rows.filter(r => r.parentId && myBoard[String(r.parentId)] && String(r.author) !== name);
+
+  const boards = {};
+  mine.forEach(r => {
+    const k = String(r.board);
+    boards[k] = boards[k] || { posts: 0, replies: 0, newReplies: 0 };
+    boards[k].posts++;
+  });
+
+  // 마지막으로 확인한 답글 번호 목록 (처음이면 기록이 없습니다)
+  let seen = null;
+  try { seen = JSON.parse(props_().getProperty('seen_' + ph) || 'null'); } catch (err) { seen = null; }
+  const first = !Array.isArray(seen);
+  const seenSet = new Set(first ? [] : seen.map(String));
+
+  let newReplies = 0;
+  replies.forEach(r => {
+    const k = myBoard[String(r.parentId)];
+    boards[k].replies++;
+    if (!first && !seenSet.has(String(r.id))) { boards[k].newReplies++; newReplies++; }
+  });
+
+  // 지금 본 답글 번호를 저장합니다 (너무 많아지지 않도록 최근 것만 남깁니다)
+  props_().setProperty('seen_' + ph, JSON.stringify(replies.map(r => String(r.id)).slice(-NOTICE_KEEP_)));
+
+  return { ok: true, first: first, name: name, totalPosts: mine.length, totalReplies: replies.length, newReplies: newReplies, boards: boards };
+}
+
+/* 관리자 전용: 성경통독 상황 (이름별 진도, 일간·주간·월간·년간 독서량) */
+function bibleStats_(admin) {
+  if (!admin) return { ok: false, error: '관리자만 볼 수 있습니다.' };
+  const names = {};
+  readRows_(ensureSheet_(MEMBER_SHEET, MEMBER_HEADERS)).forEach(r => { names[String(r.pwHash)] = String(r.name || ''); });
+  const today = kstDay_(Date.now());
+  const thisMon = mondayOf_(today);
+  const thisMonth = today.slice(0, 7), thisYear = today.slice(0, 4);
+  const days = [], weeks = [], months = [];
+  for (let i = 29; i >= 0; i--) days.push(addDays_(today, -i));
+  for (let i = 11; i >= 0; i--) weeks.push(addDays_(thisMon, -7 * i));
+  for (let i = 11; i >= 0; i--) months.push(addMonths_(thisMonth, -i));
+  const parsed = readRows_(ensureSheet_(BIBLE_SHEET, BIBLE_HEADERS)).map(r => {
+    let d = null;
+    try { d = JSON.parse(String(r.data || '{}')); } catch (_) {}
+    return { pwHash: String(r.pwHash), read: (d && d.read) || {} };
+  });
+  // 년간 칸: 가장 이른 독서 해부터 올해까지
+  let minYear = Number(thisYear);
+  parsed.forEach(p => Object.keys(p.read).forEach(k => {
+    const v = Number(p.read[k]);
+    if (v > 1e11) minYear = Math.min(minYear, Number(kstDay_(v).slice(0, 4)));
+  }));
+  const years = [];
+  for (let y = minYear; y <= Number(thisYear); y++) years.push(String(y));
+  const cnt = { day: {}, week: {}, month: {}, year: {} };
+  let undated = 0;
+  const people = parsed.map(p => {
+    const per = { total: 0, last: 0, day: 0, week: 0, month: 0, year: 0 };
+    Object.keys(p.read).forEach(k => {
+      per.total += 1;
+      const v = Number(p.read[k]);
+      if (!(v > 1e11)) { undated += 1; return; }   // 날짜 기록 이전에 읽은 장
+      const d = kstDay_(v);
+      const b = { day: d, week: mondayOf_(d), month: d.slice(0, 7), year: d.slice(0, 4) };
+      per.last = Math.max(per.last, v);
+      ['day', 'week', 'month', 'year'].forEach(t => { cnt[t][b[t]] = (cnt[t][b[t]] || 0) + 1; });
+      if (b.day === today) per.day += 1;
+      if (b.week === thisMon) per.week += 1;
+      if (b.month === thisMonth) per.month += 1;
+      if (b.year === thisYear) per.year += 1;
+    });
+    return { name: names[p.pwHash] || '이름 없음', total: per.total, last: per.last, day: per.day, week: per.week, month: per.month, year: per.year };
+  }).filter(p => p.total > 0).sort((a, b) => b.total - a.total);
+  const pick = (keys, t) => keys.map(k => ({ k: k, n: cnt[t][k] || 0 }));
+  return {
+    ok: true,
+    generatedAt: Date.now(),
+    series: { day: pick(days, 'day'), week: pick(weeks, 'week'), month: pick(months, 'month'), year: pick(years, 'year') },
+    people: people,
+    undated: undated
+  };
+}
+
+/* 날짜 도우미 (한국 시간 기준, 'YYYY-MM-DD' 문자로 다룹니다) */
+function kstDay_(ts) { return Utilities.formatDate(new Date(Number(ts)), 'Asia/Seoul', 'yyyy-MM-dd'); }
+function addDays_(ymd, n) { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function mondayOf_(ymd) { const dow = new Date(ymd + 'T00:00:00Z').getUTCDay(); return addDays_(ymd, -((dow + 6) % 7)); }
+function addMonths_(ym, n) { const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)) - 1 + n; return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7); }
+
+function adminStats_(admin) {
+  if (!admin) return { ok: false, error: '관리자만 볼 수 있습니다.' };
+  const members = readRows_(ensureSheet_(MEMBER_SHEET, MEMBER_HEADERS)).filter(r => String(r.pwHash || '').length > 0).length;
+  const counts = {};
+  ALLOWED_BOARDS.forEach(b => { counts[b] = { board: b, posts: 0, replies: 0 }; });
+  readRows_(postSheet_()).forEach(r => {
+    const b = String(r.board || '');
+    if (!counts[b]) counts[b] = { board: b, posts: 0, replies: 0 };
+    if (String(r.parentId || '')) counts[b].replies += 1; else counts[b].posts += 1;
+  });
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  let readers = 0, activeWeek = 0, chapters = 0;
+  readRows_(ensureSheet_(BIBLE_SHEET, BIBLE_HEADERS)).forEach(r => {
+    let d = null;
+    try { d = JSON.parse(String(r.data || '{}')); } catch (_) {}
+    const n = d && d.read ? Object.keys(d.read).length : 0;
+    if (n > 0) readers += 1;
+    if (n > 0 && Number(r.updatedAt) >= weekAgo) activeWeek += 1;
+    chapters += n;
+  });
+  return { ok: true, members: members, boards: Object.values(counts), bible: { readers: readers, activeWeek: activeWeek, chapters: chapters }, generatedAt: Date.now() };
+}
+
+/* 성경통독 기록: 등록된 번호(비밀번호)별로 서버에 저장해서 여러 기기에서 같이 봅니다. */
+function requireMember_(pw) {
+  if (pw.length < 4) throw new Error('password required');
+  const ph = hash_(pw);
+  const found = readRows_(ensureSheet_(MEMBER_SHEET, MEMBER_HEADERS)).some(r => String(r.pwHash) === ph);
+  if (!found) throw new Error('not registered');
+  return ph;
+}
+
+function bibleGet_(b) {
+  const ph = requireMember_(String(b.password || ''));
+  const row = readRows_(ensureSheet_(BIBLE_SHEET, BIBLE_HEADERS)).find(r => String(r.pwHash) === ph);
+  let data = { read: {}, resume: null };
+  if (row && row.data) {
+    try { data = JSON.parse(String(row.data)); } catch (_) {}
+  }
+  return { ok: true, data: data };
+}
+
+function bibleSave_(b) {
+  const ph = requireMember_(String(b.password || ''));
+  const d = (b.data && typeof b.data === 'object') ? b.data : {};
+  const text = JSON.stringify({ read: d.read || {}, resume: d.resume || null });
+  if (text.length > 45000) throw new Error('too large');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = ensureSheet_(BIBLE_SHEET, BIBLE_HEADERS);
+    const row = readRows_(sh).find(r => String(r.pwHash) === ph);
+    const obj = { pwHash: ph, data: text, updatedAt: Date.now() };
+    if (row) setRow_(sh, row._row, obj); else appendRow_(sh, obj);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function isAdmin_(key) {
+  const pw = String(props_().getProperty('ADMIN_PASSWORD') || '');
+  return pw.length > 0 && String(key || '') === pw;
+}
+
+/* ---------- 도우미 ---------- */
+function props_() { return PropertiesService.getScriptProperties(); }
+
+function hash_(s) {
+  const d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s));
+  return d.map(x => ('0' + (x & 0xff).toString(16)).slice(-2)).join('');
+}
+
+function ss_() { return SpreadsheetApp.openById(props_().getProperty('SHEET_ID')); }
+
+function postSheet_() { return ensureSheet_(POST_SHEET, HEADERS); }
+
+function ensureSheet_(name, headers) {
+  const ss = ss_();
+  let sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  const first = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0]
+    .map(String).filter(String);
+  const missing = headers.filter(h => first.indexOf(h) < 0);
+  if (missing.length) {
+    sh.getRange(1, first.length + 1, 1, missing.length).setValues([missing]);
+  }
+  return sh;
+}
+
+function headerOf_(sh) {
+  return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+}
+
+function readRows_(sh) {
+  const values = sh.getDataRange().getValues();
+  if (values.length < 2) return [];
+  const head = values[0].map(String);
+  return values.slice(1).map((row, i) => {
+    const o = { _row: i + 2 };
+    head.forEach((h, j) => { if (h) o[h] = row[j]; });
+    return o;
+  });
+}
+
+function appendRow_(sh, obj) {
+  const head = headerOf_(sh);
+  sh.appendRow(head.map(h => (obj[h] !== undefined ? obj[h] : '')));
+}
+
+function setRow_(sh, rowNum, obj) {
+  const head = headerOf_(sh);
+  Object.keys(obj).forEach(k => {
+    const c = head.indexOf(k);
+    if (c >= 0) sh.getRange(rowNum, c + 1).setValue(obj[k]);
+  });
+}
+
+function clip_(v, n) {
+  return String(v == null ? '' : v).trim().slice(0, n);
+}
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o))
+    .setMimeType(ContentService.MimeType.JSON);
+}
