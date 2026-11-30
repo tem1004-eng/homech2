@@ -44,6 +44,17 @@ select, input { font-family: inherit; font-size: 15px; padding: 6px 8px; border:
   <h1>📜 성경읽기</h1>
   <div class="card" id="login-box"></div>
   <div class="card note" id="device" hidden></div>
+  <div class="card" id="voice-help" hidden>
+    <b>🔧 한국어 음성 설치 도움말</b>
+    <div class="note">이 웹페이지에서는 음성 데이터를 직접 설치할 수 없습니다. 태블릿 설정에서 해야 합니다.</div>
+    <div style="margin: 8px 0;"><a class="btn sub" href="intent:#Intent;action=com.android.settings.TTS_SETTINGS;end">⚙ 음성 설정 열기 (시도)</a></div>
+    <ol class="note">
+      <li>설정 → 일반 관리 → 음성 입력 및 출력 (안 보이면 설정 검색창에 "텍스트 음성 변환" 입력)</li>
+      <li>텍스트 음성 변환 출력 → 기본 엔진을 "삼성 TTS" 또는 "Google 음성"으로 선택</li>
+      <li>엔진 옆 톱니바퀴(설정) → 음성 데이터 설치 → 한국어(대한민국) 내려받기</li>
+      <li>설치가 끝나면 이 페이지를 새로고침하고 🔊 소리 테스트를 누르세요</li>
+    </ol>
+  </div>
   <div class="card" id="resume" hidden></div>
 
   <div class="row">
@@ -170,6 +181,8 @@ function renderDevice() {
   parts.push('기록 저장: ' + (window.localStorage ? '가능' : '불가'));
   $('device').textContent = '이 기기 상태 · ' + parts.join(' · ');
   $('device').hidden = false;
+  /* 한국어 음성이 하나도 없으면 설치 도움말을 보여 줍니다 */
+  $('voice-help').hidden = !(HAS_TTS && koVoices().length === 0);
 }
 
 /* ---------- 버튼 메뉴 (본문 위·아래 같은 모양) ---------- */
@@ -473,18 +486,30 @@ function speakAt(run, i) {
   var voiceEl = document.getElementById('voice');
   var vi = voiceEl ? parseInt(voiceEl.value, 10) : 0;
   if (vs[vi]) u.voice = vs[vi];
-  var started = false;
-  u.onstart = function () { started = true; };
-  setTimeout(function () {
-    if (!started && run === tts.run) setNote('소리가 아직 나오지 않습니다. 🔊 소리 테스트 버튼을 눌러 원인을 확인해 주세요.');
-  }, 3000);
-  u.onend = function () {
+  var text = el.getAttribute('data-t') || '';
+  var rate = u.rate || 1;
+  var est = Math.round(text.length * 150 / rate) + 1000;   /* 글자 수로 읽는 시간을 짐작합니다 */
+  var finished = false, fallback = null;
+  function advance() {
+    if (finished) return;
+    finished = true;
+    if (fallback) clearTimeout(fallback);
     if (run !== tts.run) return;
     markVerseDone(bi, c, i);
     speakAt(run, i + 1);
+  }
+  var started = false;
+  u.onstart = function () {
+    started = true;
+    if (fallback) clearTimeout(fallback);
+    fallback = setTimeout(advance, est);   /* 소리가 시작됐는데 끝 신호가 없으면 짐작한 시간 뒤에 넘어갑니다 */
   };
+  fallback = setTimeout(function () {
+    if (!started && run === tts.run) setNote('소리가 아직 나오지 않습니다. 🔊 소리 테스트 버튼을 눌러 원인을 확인해 주세요.');
+  }, est + 4000);
+  u.onend = advance;
   u.onerror = function () {
-    if (run === tts.run) setNote('소리를 재생하지 못했습니다. 이 기기의 음성 설정을 확인해 주세요.');
+    if (run === tts.run) setNote('소리를 재생하지 못했습니다. 🔊 소리 테스트 버튼을 눌러 원인을 확인해 주세요.');
   };
   speechSynthesis.speak(u);
 }
