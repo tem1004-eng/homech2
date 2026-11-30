@@ -2,489 +2,668 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0">
 <title>성경읽기 · 각장 통독표</title>
 <style>
-:root{--ink:#2b2a27;--muted:#6f6a60;--line:#e5dfd3;--paper:#fbf9f4;--card:#fff;--accent:#7a5c2e;--now:#fff3c4;--done:#e8f0dc;--fz:1.05rem}
-*{box-sizing:border-box}
-body{margin:0;font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--paper);line-height:1.7}
-.wrap{max-width:900px;margin:0 auto;padding:16px}
-h1{font-size:1.4rem;margin:6px 0 12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
-button{font:inherit;border:0;border-radius:999px;padding:7px 14px;background:var(--accent);color:#fff;cursor:pointer}
-button.mini{background:#fff;color:var(--accent);border:1px solid var(--line);padding:5px 10px}
-button.ready{background:#4b7a3a}
-button:disabled{opacity:.4;cursor:default}
-button:not(.on):not(.mini):not(.ready){background:var(--accent)}
-.tabs button:not(.on){background:#8a8f7a}
-select,input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:#fff}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.note{color:var(--muted);font-size:.88rem}
-.text{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;line-height:2;font-size:var(--fz);max-height:62vh;overflow:auto}
-.vs{display:block;padding:2px 6px;border-radius:6px;cursor:pointer}
-.vs:hover{background:#f6f1e6}
-.vs b{color:var(--accent);margin-right:8px;font-size:.8em}
-.vs.now{background:var(--now)}
-.sec{display:block;font-weight:700;color:var(--accent);margin:12px 0 4px}
-.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin-bottom:10px}
-.bar i{display:block;height:100%;background:var(--accent)}
-.plan-book{border-bottom:1px solid var(--line);padding:8px 4px}
-.plan-book.all .ph b{color:#4b7a3a}
-.ph{display:flex;justify-content:space-between;align-items:center}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:4px;margin-top:6px}
-.cell{padding:4px 0;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:.85rem}
-.cell.done{background:var(--done);color:#3b5a2a;font-weight:700}
-.resume-btns{margin-top:8px}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #2b2a27; background: #fbf9f4; font-size: 16px; line-height: 1.7; -webkit-text-size-adjust: 100%; }
+[hidden] { display: none !important; }
+.wrap { max-width: 900px; margin: 0 auto; padding: 10px; }
+h1 { font-size: 22px; margin: 4px 0 10px; }
+.card { background: #fff; border: 1px solid #e5dfd3; border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+.row { margin-bottom: 8px; }
+.note { color: #6f6a60; font-size: 14px; }
+.btn { display: inline-block; margin: 0 6px 6px 0; padding: 8px 12px; border: 0; border-radius: 18px; background: #7a5c2e; color: #fff; font-size: 15px; font-family: inherit; cursor: pointer; vertical-align: middle; -webkit-appearance: none; appearance: none; }
+.btn.sub { background: #fff; color: #7a5c2e; border: 1px solid #cfc6b4; }
+.btn.tabbtn-off { background: #8a8f7a; }
+.btn[disabled] { opacity: 0.4; }
+.btn.nxt-ready { background: #3f7a2f; color: #fff; font-size: 20px; font-weight: bold; padding: 12px 22px; border: 2px solid #fff; -webkit-animation: blink 1s ease-in-out infinite; animation: blink 1s ease-in-out infinite; }
+@-webkit-keyframes blink { 0%, 100% { background: #3f7a2f; } 50% { background: #e08a00; } }
+@keyframes blink { 0%, 100% { background: #3f7a2f; } 50% { background: #e08a00; } }
+select, input { font-family: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid #cfc6b4; border-radius: 8px; background: #fff; margin-right: 4px; margin-bottom: 4px; }
+.fzlbl { display: inline-block; min-width: 56px; text-align: center; font-weight: bold; margin: 0 4px; }
+.ctl { background: #fff; border: 1px solid #e5dfd3; border-radius: 10px; padding: 8px; margin-bottom: 10px; }
+.menu-title { font-weight: bold; color: #7a5c2e; margin-bottom: 4px; }
+.text { background: #fff; border: 1px solid #e5dfd3; border-radius: 12px; padding: 14px 16px; line-height: 2; font-size: 17px; max-height: 60vh; overflow: auto; -webkit-overflow-scrolling: touch; }
+.vs { display: block; padding: 2px 6px; border-radius: 6px; cursor: pointer; }
+.vs b { color: #7a5c2e; margin-right: 8px; font-size: 13px; }
+.vs.now { background: #fff3c4; }
+.sec { display: block; font-weight: bold; color: #7a5c2e; margin: 12px 0 4px; }
+.bar { height: 10px; background: #e5dfd3; border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
+.bar i { display: block; height: 100%; background: #7a5c2e; }
+.plan-book { border-bottom: 1px solid #e5dfd3; padding: 8px 2px; }
+.plan-book.all .ph b { color: #4b7a3a; }
+.ph { margin-bottom: 4px; }
+.cell { display: inline-block; width: 46px; margin: 0 4px 4px 0; padding: 5px 0; text-align: center; border: 1px solid #e5dfd3; border-radius: 8px; background: #fff; color: #2b2a27; font-size: 14px; font-family: inherit; }
+.cell.done { background: #e8f0dc; color: #3b5a2a; font-weight: bold; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>📜 성경읽기</h1>
   <div class="card" id="login-box"></div>
+  <div class="card note" id="device" hidden></div>
   <div class="card" id="resume" hidden></div>
 
-  <div class="tabs">
-    <button class="on" data-tab="read">📖 성경 읽기</button>
-    <button data-tab="plan">✅ 각장 통독표</button>
+  <div class="row">
+    <button type="button" class="btn" data-tab="read">📖 성경 읽기</button>
+    <button type="button" class="btn tabbtn-off" data-tab="plan">✅ 각장 통독표</button>
   </div>
 
-  <section id="pane-read">
-    <div class="card">
-      <div class="row">
-        <select id="book" aria-label="책"></select>
-        <select id="ch" aria-label="장"></select>
-        <button class="mini" id="prev">‹ 이전 장</button>
-        <button class="mini" id="next">다음 장 ›</button>
-        <button class="mini" id="fdn">가 −</button>
-        <button class="mini" id="fup">가 +</button>
-        <button class="mini" id="copy">📋 본문 복사</button>
-      </div>
-      <div class="row">
-        <button id="cont">⏩ 이어 읽기</button>
-        <button id="play">🔊 듣기</button>
-        <button id="pause">⏸ 일시정지</button>
-        <button id="stop">⏹ 정지</button>
-        <button class="mini" id="done">✔ 이 장 다 읽었어요</button>
-        <button class="mini" id="mic">🎤 말로 다음</button>
-      </div>
-      <div class="row">
-        <label class="note">속도 <select id="rate"><option value="0.8">느리게</option><option value="1" selected>보통</option><option value="1.3">빠르게</option></select></label>
-        <label class="note">목소리 <select id="voice"></select></label>
-      </div>
-      <div class="note" id="note"></div>
-    </div>
+  <div id="pane-read">
+    <div id="bar-top"></div>
+    <div class="note" id="note" style="margin: -2px 2px 8px;"></div>
     <div class="text" id="text"></div>
-  </section>
+    <div id="bar-bottom"></div>
+  </div>
 
-  <section id="pane-plan" hidden>
+  <div id="pane-plan" hidden>
     <div class="card">
       <div class="note" id="pcount"></div>
-      <div class="bar"><i id="pfill" style="width:0%"></i></div>
+      <div class="bar"><i id="pfill" style="width: 0%;"></i></div>
       <div id="ptable"></div>
     </div>
-  </section>
+  </div>
 </div>
 
-<script>
-/* 설정: 기존 구미은혜로교회 홈페이지와 같은 Apps Script 웹 앱 주소 (로그인·기록 저장에 씁니다) */
-const API_URL = 'https://script.google.com/macros/s/AKfycbz7Gm8pYAk0qEbsIw1dfTOEptty2VNiifv4epvspwvFIEMZuCN6l4o1VnSCTLedsSDw/exec';
+<script type="text/javascript">
+/* 설정: 기존 구미은혜로교회 홈페이지와 같은 Apps Script 웹 앱 주소 (로그인·기록 연동에 씁니다) */
+var API_URL = 'https://script.google.com/macros/s/AKfycbz7Gm8pYAk0qEbsIw1dfTOEptty2VNiifv4epvspwvFIEMZuCN6l4o1VnSCTLedsSDw/exec';
 
-const BOOK_NAMES = ["창세기", "역대상", "출애굽기", "레위기", "민수기", "신명기", "여호수아", "사사기", "룻기", "사무엘상", "사무엘하", "열왕기상", "열왕기하", "역대하", "에스라", "느헤미야", "에스더", "욥기", "시편", "잠언", "전도서", "아가", "이사야", "예레미야", "예레미야애가", "에스겔", "다니엘", "호세아", "요엘", "아모스", "오바댜", "요나", "미가", "나훔", "하박국", "스바냐", "학개", "스가랴", "말라기", "마태복음", "마가복음", "누가복음", "요한복음", "사도행전", "로마서", "고린도전서", "고린도후서", "갈라디아서", "에베소서", "빌립보서", "골로새서", "데살로니가전서", "데살로니가후서", "디모데전서", "디모데후서", "디도서", "빌레몬서", "히브리서", "야고보서", "베드로전서", "베드로후서", "요한일서", "요한이서", "요한삼서", "유다서", "요한계시록"];
-const BOOK_CH = [50, 29, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22];
-const BOOK_CHAPTERS = [];
-BOOK_CH.forEach((n, bi) => { for (let c = 1; c <= n; c++) BOOK_CHAPTERS.push([bi, c]); });
-const FZ = [0.9, 1, 1.05, 1.2, 1.35, 1.5, 1.7];
+var BOOK_NAMES = ["창세기", "역대상", "출애굽기", "레위기", "민수기", "신명기", "여호수아", "사사기", "룻기", "사무엘상", "사무엘하", "열왕기상", "열왕기하", "역대하", "에스라", "느헤미야", "에스더", "욥기", "시편", "잠언", "전도서", "아가", "이사야", "예레미야", "예레미야애가", "에스겔", "다니엘", "호세아", "요엘", "아모스", "오바댜", "요나", "미가", "나훔", "하박국", "스바냐", "학개", "스가랴", "말라기", "마태복음", "마가복음", "누가복음", "요한복음", "사도행전", "로마서", "고린도전서", "고린도후서", "갈라디아서", "에베소서", "빌립보서", "골로새서", "데살로니가전서", "데살로니가후서", "디모데전서", "디모데후서", "디도서", "빌레몬서", "히브리서", "야고보서", "베드로전서", "베드로후서", "요한일서", "요한이서", "요한삼서", "유다서", "요한계시록"];
+var BOOK_CH = [50, 29, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22];
+var BOOK_CHAPTERS = [];
+(function () {
+  for (var bi = 0; bi < BOOK_CH.length; bi++) {
+    for (var c = 1; c <= BOOK_CH[bi]; c++) BOOK_CHAPTERS.push([bi, c]);
+  }
+})();
+var FZ = [0.9, 1, 1.05, 1.2, 1.35, 1.5, 1.7];
+var NEXT_RE = /(다음|다믐|넥스트|next)/i;   /* 음성 인식이 "다음"을 비슷하게 알아들을 때도 받습니다 */
 
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const hasTTS = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+/* 이 기기가 지원하는 기능 (옛 브라우저에서는 일부가 없을 수 있습니다) */
+var HAS_TTS = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
-let BIBLE = null;
-let login = JSON.parse(localStorage.getItem('bibleLogin') || 'null');
-let rec = JSON.parse(localStorage.getItem('bibleRec') || 'null') || { read: {}, resume: null };
+var BIBLE = null;
+var login = loadJSON('bibleLogin', null);            /* {pw, name} 이 기기에만 저장됩니다 */
+var rec = loadJSON('bibleRec', null) || { read: {}, resume: null };
 if (!rec.read) rec.read = {};
-let fz = Number(localStorage.getItem('bibleFz'));
-if (!Number.isInteger(fz) || fz < 0 || fz >= FZ.length) fz = 2;
-let endKey = '', nextReady = false;
-const tts = { run: 0, paused: false, idx: 0 };
-let micOn = false, rec2 = null;
+var fz = parseInt(lsGet('bibleFz'), 10);
+if (isNaN(fz) || fz < 0 || fz >= FZ.length) fz = 2;
+var endKey = '', nextReady = false;
+var tts = { run: 0, paused: false, idx: 0 };
+var curUtt = null;                                  /* 옛 브라우저는 말하는 중 객체를 잃으면 끝 신호를 안 주므로 붙잡아 둡니다 */
+var micOn = false, rec2 = null;
+var pushTimer = null;
 
-/* ---------- 공통 도우미 ---------- */
-function post(payload) {
-  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
-    .then(r => r.json());
+/* ---------- 저장소 · 공통 (옛 기기에서 저장이 막혀도 죽지 않게 감쌉니다) ---------- */
+function $(id) { return document.getElementById(id); }
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function loadJSON(k, d) {
+  var s = lsGet(k);
+  if (!s) return d;
+  try { return JSON.parse(s); } catch (e) { return d; }
 }
-const setNote = t => { $('note').textContent = t; };
-const pos = () => [Number($('book').value), Number($('ch').value)];
-const saveLocal = () => localStorage.setItem('bibleRec', JSON.stringify(rec));
-function saveRec() { saveLocal(); pushRec(); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function setNote(t) { $('note').textContent = t; }
+function pos() {
+  return [parseInt(document.querySelector('.sel-book').value, 10), parseInt(document.querySelector('.sel-ch').value, 10)];
+}
+function hasClass(el, c) { return !!el && (' ' + el.className + ' ').indexOf(' ' + c + ' ') > -1; }
+function setClass(el, c, on) {
+  if (!el) return;
+  var has = hasClass(el, c);
+  if (on && !has) el.className = (el.className + ' ' + c).replace(/^\s+/, '');
+  else if (!on && has) el.className = (' ' + el.className + ' ').replace(' ' + c + ' ', ' ').replace(/^\s+|\s+$/g, '');
+}
+/* 이벤트 대상에서 위로 올라가며 원하는 속성·클래스를 가진 요소를 찾습니다 (closest 대신 씁니다) */
+function findUp(el, attr, cls) {
+  while (el && el.nodeType === 1) {
+    if (attr && el.getAttribute && el.getAttribute(attr) !== null) return el;
+    if (cls && hasClass(el, cls)) return el;
+    el = el.parentNode;
+  }
+  return null;
+}
+
+/* ---------- 서버 통신: fetch 대신 XMLHttpRequest를 씁니다 (옛 브라우저에서도 됩니다) ---------- */
+function post(payload, cb) {
+  var done = false;
+  var xhr = new XMLHttpRequest();
+  function finish(out) { if (!done) { done = true; cb(out); } }
+  try {
+    xhr.open('POST', API_URL, true);
+    xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      var out = null;
+      if (xhr.status === 200) { try { out = JSON.parse(xhr.responseText); } catch (e) { out = null; } }
+      finish(out);
+    };
+    xhr.onerror = function () { finish(null); };
+    xhr.send(JSON.stringify(payload));
+  } catch (e) { finish(null); }
+}
+
+/* ---------- 기기 점검: 이 태블릿에서 무엇이 되는지 한 줄로 보여 줍니다 ---------- */
+function koVoices() {
+  var out = [];
+  if (!HAS_TTS) return out;
+  var all = speechSynthesis.getVoices() || [];
+  for (var i = 0; i < all.length; i++) if (/^ko/i.test(all[i].lang)) out.push(all[i]);
+  return out;
+}
+function renderDevice() {
+  var parts = [];
+  parts.push('소리 읽기: ' + (HAS_TTS ? '가능' : '불가'));
+  if (HAS_TTS) parts.push('한국어 목소리: ' + koVoices().length + '개');
+  parts.push('음성 인식("다음"): ' + (SR ? '가능' : '불가'));
+  parts.push('기록 저장: ' + (window.localStorage ? '가능' : '불가'));
+  $('device').textContent = '이 기기 상태 · ' + parts.join(' · ');
+  $('device').hidden = false;
+}
+
+/* ---------- 버튼 메뉴 (본문 위·아래 같은 모양) ---------- */
+function barHTML(isBottom) {
+  var h = '<div class="ctl">';
+  if (isBottom) h += '<div class="menu-title">📖 성경읽기 메뉴</div>';
+  h += '<div class="row">'
+     + '<select class="sel-book" aria-label="책"></select> '
+     + '<select class="sel-ch" aria-label="장"></select> '
+     + '<button type="button" class="btn sub" data-act="prev">‹ 이전 장</button> '
+     + '<button type="button" class="btn sub nxt" data-act="next">다음 장 ›</button>'
+     + '</div>';
+  h += '<div class="row">'
+     + '<button type="button" class="btn" data-act="play">🔊 듣기</button> '
+     + '<button type="button" class="btn" data-act="pause">⏸ 일시정지</button> '
+     + '<button type="button" class="btn" data-act="stop">⏹ 정지</button> '
+     + '<button type="button" class="btn sub" data-act="mic">🎤 말로 다음</button> '
+     + '<button type="button" class="btn sub" data-act="done">✔ 이 장 다 읽었어요</button>'
+     + '</div>';
+  h += '<div class="row">'
+     + '<button type="button" class="btn sub" data-act="fdn">글자 −</button> '
+     + '<span class="fzlbl"></span>'
+     + '<button type="button" class="btn sub" data-act="fup">글자 +</button> '
+     + '<button type="button" class="btn sub" data-act="copy">📋 본문 복사</button> '
+     + '<button type="button" class="btn sub" data-act="cont">⏩ 이어 읽기</button>'
+     + '</div>';
+  if (!isBottom) {
+    h += '<div class="row">'
+       + '<label class="note">속도 <select id="rate"><option value="0.8">느리게</option><option value="1" selected>보통</option><option value="1.3">빠르게</option></select></label> '
+       + '<label class="note">목소리 <select id="voice"></select></label>'
+       + '</div>';
+  }
+  return h + '</div>';
+}
+
+/* ---------- 로그인 · 서버 기록 연동 ---------- */
+function renderLogin() {
+  var box = $('login-box');
+  if (login) {
+    box.innerHTML = '<b>' + esc(login.name) + '</b> 님 로그인 중 <span class="note">· 통독 기록이 홈페이지와 함께 서버에 저장됩니다</span> '
+      + '<button type="button" class="btn sub" id="logout">로그아웃</button>';
+    $('logout').onclick = function () {
+      login = null;
+      lsDel('bibleLogin');
+      renderLogin();
+      renderPlan();
+      setNote('로그아웃했습니다. 이제 기록은 이 기기에만 저장됩니다.');
+    };
+  } else {
+    box.innerHTML = '<input id="lname" placeholder="이름" size="8"> '
+      + '<input id="lpw" type="password" placeholder="로그인 값 (4자 이상)" size="16"> '
+      + '<button type="button" class="btn" id="lbtn">로그인</button>'
+      + '<div class="note">홈페이지에 쓰는 이름과 값을 넣으면 기록이 홈페이지와 맞춰집니다. 로그인하지 않으면 이 기기에만 저장됩니다. <span id="lmsg"></span></div>';
+    $('lbtn').onclick = doLogin;
+  }
+}
+function doLogin() {
+  var name = $('lname').value.replace(/^\s+|\s+$/g, '');
+  var pw = $('lpw').value.replace(/^\s+|\s+$/g, '');
+  if (!name) { $('lmsg').textContent = '이름을 입력해 주세요.'; return; }
+  if (pw.length < 4) { $('lmsg').textContent = '로그인 값은 4자 이상 입력해 주세요.'; return; }
+  $('lmsg').textContent = '확인하는 중…';
+  post({ action: 'login', name: name, password: pw }, function (out) {
+    if (!out || !out.ok) {
+      $('lmsg').textContent = (out && out.error) || '로그인하지 못했습니다. 인터넷 연결을 확인해 주세요.';
+      return;
+    }
+    login = { pw: pw, name: out.name || name };
+    lsSet('bibleLogin', JSON.stringify(login));
+    renderLogin();
+    syncRec(function () {
+      renderResume();
+      renderPlan();
+      setNote('로그인했습니다. 홈페이지와 기록을 맞췄습니다.');
+    });
+  });
+}
 function pickResume(a, b) {
   if (!a) return b || null;
   if (!b) return a;
   return (Number(b.t) || 0) > (Number(a.t) || 0) ? b : a;
 }
 function mergeRead(a, b) {
-  const out = Object.assign({}, a || {});
-  Object.keys(b || {}).forEach(k => {
-    const x = Number(out[k]) || 0, y = Number(b[k]) || 0;
+  var out = {}, k;
+  for (k in (a || {})) if (a.hasOwnProperty(k)) out[k] = a[k];
+  for (k in (b || {})) {
+    if (!b.hasOwnProperty(k)) continue;
+    var x = Number(out[k]) || 0, y = Number(b[k]) || 0;
     if (!x) out[k] = b[k];
     else if (!y) { /* 이 기기에만 있는 기록은 그대로 둡니다 */ }
     else out[k] = (x > 1e11 && y > 1e11) ? Math.min(x, y) : Math.max(x, y);
-  });
+  }
   return out;
 }
-
-/* ---------- 로그인과 서버 기록 ---------- */
-function renderLogin() {
-  const box = $('login-box');
-  if (login) {
-    box.innerHTML = `<div class="row"><b>${esc(login.name)}</b><span class="note">님 로그인 중 · 통독 기록이 서버에 저장됩니다</span><button class="mini" id="logout">로그아웃</button></div>`;
-    $('logout').onclick = () => {
-      login = null; rec = { read: {}, resume: null };
-      localStorage.removeItem('bibleLogin'); localStorage.removeItem('bibleRec');
-      renderLogin(); renderResume(); renderPlan();
-      setNote('로그아웃했습니다.');
-    };
-  } else {
-    box.innerHTML = `<div class="row"><input id="lname" placeholder="이름" size="8"><input id="lpw" type="password" placeholder="비밀번호 (4자 이상)" size="16"><button id="lbtn">로그인</button></div><div class="note">처음 쓰는 비밀번호면 이름이 등록됩니다. 로그인하면 읽은 기록이 여러 기기에서 이어집니다. <span id="lmsg"></span></div>`;
-    $('lbtn').onclick = doLogin;
-  }
+/* 서버 기록과 이 기기의 기록을 합칩니다 */
+function syncRec(cb) {
+  if (!login) { if (cb) cb(); return; }
+  post({ action: 'bibleGet', password: login.pw }, function (out) {
+    if (!out || !out.ok) {
+      setNote('서버에서 기록을 가져오지 못했습니다. 이 기기의 기록을 그대로 씁니다.');
+    } else {
+      var srv = (out.data && out.data.read) ? out.data : { read: {}, resume: null };
+      rec = { read: mergeRead(srv.read, rec.read), resume: pickResume(rec.resume, srv.resume) };
+      if (rec.resume && rec.read[rec.resume.bi + '-' + rec.resume.c]) rec.resume = null;
+      saveRec();
+    }
+    if (cb) cb();
+  });
 }
-async function doLogin() {
-  const name = $('lname').value.trim(), pw = $('lpw').value.trim();
-  if (!name) { $('lmsg').textContent = '이름을 입력해 주세요.'; return; }
-  if (pw.length < 4) { $('lmsg').textContent = '비밀번호는 4자 이상 입력해 주세요.'; return; }
-  let out = null;
-  try { out = await post({ action: 'login', name, password: pw }); } catch (e) {}
-  if (!out || !out.ok) { $('lmsg').textContent = (out && out.error) || '로그인하지 못했습니다. 연결을 확인해 주세요.'; return; }
-  login = { pw, name: out.name || name };
-  localStorage.setItem('bibleLogin', JSON.stringify(login));
-  await syncRec();
-  renderLogin(); renderResume(); renderPlan(); renderChapterMarks();
-}
-async function syncRec() {
-  if (!login) return;
-  try {
-    const out = await post({ action: 'bibleGet', password: login.pw });
-    if (!out || !out.ok) return;
-    const srv = (out.data && out.data.read) ? out.data : { read: {}, resume: null };
-    rec = { read: mergeRead(srv.read, rec.read), resume: pickResume(rec.resume, srv.resume) };
-    if (rec.resume && rec.read[rec.resume.bi + '-' + rec.resume.c]) rec.resume = null;
-    saveRec();
-  } catch (e) { /* 연결이 안 되면 이 기기의 기록을 그대로 씁니다 */ }
-}
-let pushTimer = null;
+function saveLocal() { lsSet('bibleRec', JSON.stringify(rec)); }
+function saveRec() { saveLocal(); pushRec(); }
 function pushRec() {
   if (!login) return;
   clearTimeout(pushTimer);
-  pushTimer = setTimeout(async () => {
-    try {
-      const out = await post({ action: 'bibleSave', password: login.pw, data: rec });
-      if (!out || !out.ok) throw new Error('save');
-    } catch (e) { pushTimer = setTimeout(pushRec, 30000); }
+  pushTimer = setTimeout(function () {
+    post({ action: 'bibleSave', password: login.pw, data: rec }, function (out) {
+      if (!out || !out.ok) pushTimer = setTimeout(pushRec, 30000);
+    });
   }, 1000);
 }
 
 /* ---------- 본문 ---------- */
-async function loadBible() {
-  try {
-    const r = await fetch('Bible.json');
-    if (!r.ok) throw new Error(r.status);
-    BIBLE = await r.json();
-    return true;
-  } catch (e) {
+function loadBible(cb) {
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', 'Bible.json', true);
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState !== 4) return;
+    if (xhr.status === 200 || (xhr.status === 0 && xhr.responseText)) {
+      try { BIBLE = JSON.parse(xhr.responseText); cb(true); return; } catch (e) {}
+    }
     $('text').innerHTML = '<div class="note">성경 본문(Bible.json)을 불러오지 못했습니다. Bible.json 을 이 HTML 파일과 같은 폴더에 올려 주세요.</div>';
-    return false;
-  }
+    cb(false);
+  };
+  xhr.send(null);
 }
 function fillChapters(bi, c) {
-  $('ch').innerHTML = Array.from({ length: BOOK_CH[bi] }, (_, i) => `<option value="${i + 1}">${i + 1}장</option>`).join('');
-  $('ch').value = String(c);
+  var html = '';
+  for (var i = 1; i <= BOOK_CH[bi]; i++) html += '<option value="' + i + '">' + i + '장</option>';
+  var list = document.querySelectorAll('.sel-ch');
+  for (var k = 0; k < list.length; k++) { list[k].innerHTML = html; list[k].value = String(c); }
 }
 function setPos(bi, c) {
-  $('book').value = String(bi);
+  var books = document.querySelectorAll('.sel-book');
+  for (var i = 0; i < books.length; i++) books[i].value = String(bi);
   fillChapters(bi, c);
   renderChapter();
 }
+function setNextReady(on) {
+  nextReady = on;
+  var list = document.querySelectorAll('.nxt');
+  for (var i = 0; i < list.length; i++) setClass(list[i], 'nxt-ready', on);
+}
 function renderChapter() {
-  nextReady = false; $('next').classList.remove('ready');
+  setNextReady(false);
   endKey = '';
-  const box = $('text');
   stopSpeech();
+  var box = $('text');
   if (!BIBLE) { box.innerHTML = '<div class="note">성경 본문을 불러오는 중…</div>'; return; }
-  const [bi, c] = pos();
-  const verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
-  let html = `<h3 style="margin:0 0 8px">${esc(BOOK_NAMES[bi])} ${c}장</h3>`;
-  verses.forEach((v, i) => {
-    let txt = String(v), head = '';
-    const m = txt.match(/^<([^>]+)>\s*/);
-    if (m) { head = `<span class="sec">${esc(m[1])}</span>`; txt = txt.slice(m[0].length); }
-    html += `${head}<span class="vs" data-v="${i}" data-t="${esc(txt)}"><b>${i + 1}</b>${esc(txt)}</span>`;
-  });
+  var p = pos(), bi = p[0], c = p[1];
+  var verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
+  var html = '<h3 style="margin: 0 0 8px;">' + esc(BOOK_NAMES[bi]) + ' ' + c + '장</h3>';
+  for (var i = 0; i < verses.length; i++) {
+    var txt = String(verses[i]), head = '';
+    var m = txt.match(/^<([^>]+)>\s*/);
+    if (m) { head = '<span class="sec">' + esc(m[1]) + '</span>'; txt = txt.slice(m[0].length); }
+    html += head + '<span class="vs" data-v="' + i + '" data-t="' + esc(txt) + '"><b>' + (i + 1) + '</b>' + esc(txt) + '</span>';
+  }
   box.innerHTML = html;
   box.scrollTop = 0;
-  box.onscroll = checkEnd;
-  checkEnd();
+  checkEnd(false);
   setNote('구절을 누르면 그 구절부터 들립니다.');
 }
-/* 장 끝까지 보이면(또는 한 화면에 다 보이면) 읽은 장으로 기록합니다 */
-function checkEnd() {
-  const box = $('text');
+/* 장 끝에 닿으면 읽은 장으로 기록하고, 스크롤로 끝까지 내렸을 때는 다음 버튼을 깜박이게 합니다 */
+function checkEnd(fromScroll) {
+  var box = $('text');
   if (!BIBLE || !box.clientHeight) return;
-  const [bi, c] = pos();
-  const key = bi + '-' + c;
+  var p = pos(), bi = p[0], c = p[1];
+  var key = bi + '-' + c;
   if (endKey === key) return;
-  if (box.scrollHeight - box.clientHeight <= 4 || box.scrollTop + box.clientHeight >= box.scrollHeight - 24) {
+  var scrollable = box.scrollHeight - box.clientHeight > 4;
+  if (!scrollable || box.scrollTop + box.clientHeight >= box.scrollHeight - 24) {
     endKey = key;
-    if (login) markRead(bi, c);
+    markRead(bi, c);
+    if (fromScroll && scrollable) setNextReady(true);
   }
 }
 function markRead(bi, c) {
-  if (!login) return false;
-  const k = bi + '-' + c;
+  var k = bi + '-' + c;
   if (!rec.read[k]) rec.read[k] = Date.now();
   if (rec.resume && rec.resume.bi === bi && rec.resume.c === c) rec.resume = null;
   saveRec();
   renderResume();
   if (!$('pane-plan').hidden) renderPlan();
-  return true;
 }
 function markVerseDone(bi, c, i) {
-  if (!login) return;
-  rec.resume = { bi, c, v: i, t: Date.now() };
+  rec.resume = { bi: bi, c: c, v: i, t: Date.now() };
   saveRec();
 }
-function renderChapterMarks() { /* 로그인 뒤 본문 기록이 바뀌었을 때 표시를 다시 맞춥니다 */ }
 function moveChapter(dir) {
   if (!BIBLE) return;
-  const [bi, c] = pos();
-  const idx = BOOK_CHAPTERS.findIndex(x => x[0] === bi && x[1] === c) + dir;
+  var p = pos(), bi = p[0], c = p[1];
+  var idx = -1;
+  for (var i = 0; i < BOOK_CHAPTERS.length; i++) {
+    if (BOOK_CHAPTERS[i][0] === bi && BOOK_CHAPTERS[i][1] === c) { idx = i; break; }
+  }
+  idx += dir;
   if (idx < 0 || idx >= BOOK_CHAPTERS.length) return;
-  const [nb, nc] = BOOK_CHAPTERS[idx];
-  setPos(nb, nc);
-  if (dir > 0 && hasTTS) playFrom(0);   // 다음 장은 1절부터 바로 읽기 시작
+  setPos(BOOK_CHAPTERS[idx][0], BOOK_CHAPTERS[idx][1]);
+  if (dir > 0 && HAS_TTS) playFrom(0);   /* 다음 장은 1절부터 바로 읽기 시작 */
 }
 function fontStep(d) {
   fz = Math.min(FZ.length - 1, Math.max(0, fz + d));
-  localStorage.setItem('bibleFz', String(fz));
+  lsSet('bibleFz', String(fz));
   applyFz();
 }
 function applyFz() {
-  document.documentElement.style.setProperty('--fz', FZ[fz] + 'rem');
-  $('fdn').disabled = fz === 0;
-  $('fup').disabled = fz === FZ.length - 1;
+  document.documentElement.style.fontSize = '';
+  var labels = document.querySelectorAll('.fzlbl');
+  for (var i = 0; i < labels.length; i++) labels[i].textContent = Math.round(FZ[fz] * 100) + '%';
+  $('text').style.fontSize = (17 * FZ[fz]) + 'px';
+  var fdn = document.querySelectorAll('[data-act="fdn"]'), fup = document.querySelectorAll('[data-act="fup"]');
+  for (var a = 0; a < fdn.length; a++) fdn[a].disabled = (fz === 0);
+  for (var b = 0; b < fup.length; b++) fup[b].disabled = (fz === FZ.length - 1);
 }
 function copyChapter() {
   if (!BIBLE) return;
-  const [bi, c] = pos();
-  const verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
-  const text = `${BOOK_NAMES[bi]} ${c}장\n` + verses.map((v, i) => `${i + 1} ${String(v).replace(/^<[^>]+>\s*/, '')}`).join('\n');
+  var p = pos(), bi = p[0], c = p[1];
+  var verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
+  var lines = [BOOK_NAMES[bi] + ' ' + c + '장'];
+  for (var i = 0; i < verses.length; i++) lines.push((i + 1) + ' ' + String(verses[i]).replace(/^<[^>]+>\s*/, ''));
+  var text = lines.join('\n');
   if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(text)
-      .then(() => setNote('이 장의 본문을 복사했습니다. 원하는 곳에 붙여넣으세요.'))
-      .catch(() => setNote('복사하지 못했습니다. 본문을 길게 눌러 직접 복사해 주세요.'));
+    navigator.clipboard.writeText(text).then(function () {
+      setNote('이 장의 본문을 복사했습니다. 원하는 곳에 붙여넣으세요.');
+    }, function () { setNote('복사하지 못했습니다. 본문을 길게 눌러 직접 복사해 주세요.'); });
   } else {
-    setNote('이 연결에서는 복사를 쓸 수 없습니다. 본문을 드래그해 직접 복사해 주세요.');
+    setNote('이 기기에서는 자동 복사가 안 됩니다. 본문을 길게 눌러 직접 복사해 주세요.');
   }
 }
 
-/* ---------- 이어 읽기 · 되풀이 확인 ---------- */
+/* ---------- 이어 읽기 ---------- */
 function renderResume() {
-  const box = $('resume');
-  if (!login || !BIBLE || !rec.resume) { box.hidden = true; return; }
-  const { bi, c, v } = rec.resume;
-  const verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
+  var box = $('resume');
+  if (!BIBLE || !rec.resume) { box.hidden = true; return; }
+  var bi = rec.resume.bi, c = rec.resume.c, v = rec.resume.v;
+  var verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
   if (v + 1 >= verses.length) { box.hidden = true; return; }
   box.hidden = false;
-  box.innerHTML = `<div>지난번에 <b>${esc(BOOK_NAMES[bi])} ${c}장 ${v + 1}절</b>까지 읽으셨습니다. <b>${v + 2}절</b>부터 이어서 읽을까요?</div><div class="row resume-btns"><button id="rgo">이어서 읽기</button><button class="mini" id="rno">그냥 보기</button></div>`;
-  $('rgo').onclick = () => { box.hidden = true; showTab('read'); setPos(bi, c); playFrom(v + 1); };
-  $('rno').onclick = () => { box.hidden = true; };
+  box.innerHTML = '<div>지난번에 <b>' + esc(BOOK_NAMES[bi]) + ' ' + c + '장 ' + (v + 1) + '절</b>까지 읽으셨습니다. <b>' + (v + 2) + '절</b>부터 이어서 읽을까요?</div>'
+    + '<div style="margin-top: 8px;"><button type="button" class="btn" id="rgo">이어서 읽기</button>'
+    + '<button type="button" class="btn sub" id="rno">그냥 보기</button></div>';
+  $('rgo').onclick = function () { box.hidden = true; showTab('read'); setPos(bi, c); playFrom(v + 1); };
+  $('rno').onclick = function () { box.hidden = true; };
 }
 function continueReading() {
   showTab('read');
-  if (!login) { setNote('이어 읽기는 로그인한 뒤에 쓸 수 있습니다.'); return; }
   if (!BIBLE) { setNote('성경 본문을 아직 불러오지 못했습니다.'); return; }
   if (rec.resume) {
-    const { bi, c, v } = rec.resume;
-    const verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
+    var bi = rec.resume.bi, c = rec.resume.c, v = rec.resume.v;
+    var verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
     if (v + 1 < verses.length) { setPos(bi, c); playFrom(v + 1); return; }
   }
-  let last = -1;
-  BOOK_CHAPTERS.forEach(([b, cc], idx) => { if (rec.read[b + '-' + cc]) last = idx; });
-  const [nb, nc] = BOOK_CHAPTERS[Math.min(last + 1, BOOK_CHAPTERS.length - 1)];
-  setPos(nb, nc);
-  setNote(`${BOOK_NAMES[nb]} ${nc}장을 펼쳤습니다. 듣기를 누르면 읽어 드립니다.`);
+  var last = -1;
+  for (var i = 0; i < BOOK_CHAPTERS.length; i++) {
+    if (rec.read[BOOK_CHAPTERS[i][0] + '-' + BOOK_CHAPTERS[i][1]]) last = i;
+  }
+  var next = BOOK_CHAPTERS[Math.min(last + 1, BOOK_CHAPTERS.length - 1)];
+  setPos(next[0], next[1]);
+  setNote(BOOK_NAMES[next[0]] + ' ' + next[1] + '장을 펼쳤습니다. 듣기를 누르면 읽어 드립니다.');
 }
 
 /* ---------- 소리 듣기 ---------- */
-function voices() { return hasTTS ? speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)) : []; }
 function fillVoices() {
-  const vs = voices();
-  $('voice').innerHTML = vs.length ? vs.map((v, i) => `<option value="${i}">${esc(v.name)}</option>`).join('') : '<option value="">기본 목소리</option>';
+  var sel = document.getElementById('voice');
+  if (!sel) return;
+  var vs = koVoices();
+  if (!vs.length) { sel.innerHTML = '<option value="">기본 목소리</option>'; return; }
+  var html = '';
+  for (var i = 0; i < vs.length; i++) html += '<option value="' + i + '">' + esc(vs[i].name) + '</option>';
+  sel.innerHTML = html;
 }
-if (hasTTS) { fillVoices(); speechSynthesis.onvoiceschanged = fillVoices; }
 function speakAt(run, i) {
   if (run !== tts.run || !BIBLE) return;
-  const [bi, c] = pos();
-  const list = [...$('text').querySelectorAll('.vs')];
+  var p = pos(), bi = p[0], c = p[1];
+  var list = $('text').querySelectorAll('.vs');
   if (i >= list.length) { chapterFinished(bi, c); return; }
-  list.forEach(x => x.classList.remove('now'));
-  const el = list[i];
-  el.classList.add('now');
+  var k;
+  for (k = 0; k < list.length; k++) setClass(list[k], 'now', false);
+  var el = list[i];
+  setClass(el, 'now', true);
   tts.idx = i;
-  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  setNote(`${BOOK_NAMES[bi]} ${c}장 ${i + 1}절 듣는 중`);
-  const u = new SpeechSynthesisUtterance(el.dataset.t);
+  try { el.scrollIntoView(true); } catch (e) {}
+  setNote(BOOK_NAMES[bi] + ' ' + c + '장 ' + (i + 1) + '절 듣는 중');
+  var u = new SpeechSynthesisUtterance(el.getAttribute('data-t'));
+  curUtt = u;
   u.lang = 'ko-KR';
-  u.rate = Number($('rate').value) || 1;
-  const vs = voices(), vi = Number($('voice').value);
+  var rateEl = document.getElementById('rate');
+  u.rate = rateEl ? (parseFloat(rateEl.value) || 1) : 1;
+  var vs = koVoices();
+  var voiceEl = document.getElementById('voice');
+  var vi = voiceEl ? parseInt(voiceEl.value, 10) : 0;
   if (vs[vi]) u.voice = vs[vi];
-  u.onend = () => { if (run !== tts.run) return; markVerseDone(bi, c, i); speakAt(run, i + 1); };
-  u.onerror = () => { if (run === tts.run) setNote('소리를 재생하지 못했습니다. 브라우저 설정을 확인해 주세요.'); };
+  u.onend = function () {
+    if (run !== tts.run) return;
+    markVerseDone(bi, c, i);
+    speakAt(run, i + 1);
+  };
+  u.onerror = function () {
+    if (run === tts.run) setNote('소리를 재생하지 못했습니다. 이 기기의 음성 설정을 확인해 주세요.');
+  };
   speechSynthesis.speak(u);
 }
 function playFrom(i) {
   stopMic();
-  nextReady = false; $('next').classList.remove('ready');
-  if (!hasTTS) { setNote('이 브라우저는 소리 듣기를 지원하지 않습니다.'); return; }
+  setNextReady(false);
+  if (!HAS_TTS) { setNote('이 기기는 소리 듣기를 지원하지 않습니다.'); return; }
   if (!BIBLE) return;
   speechSynthesis.cancel();
-  if (speechSynthesis.paused) speechSynthesis.resume();   // 일시정지 상태가 남으면 소리가 안 나므로 먼저 풉니다
-  tts.run++; tts.paused = false;
-  const run = tts.run;
-  setTimeout(() => speakAt(run, i), 60);
+  if (speechSynthesis.paused) speechSynthesis.resume();   /* 일시정지 상태가 남으면 소리가 안 나므로 먼저 풉니다 */
+  tts.run++;
+  tts.paused = false;
+  var run = tts.run;
+  setTimeout(function () { speakAt(run, i); }, 80);
 }
 function stopSpeech() {
-  tts.run++; tts.paused = false;
-  if (hasTTS) { speechSynthesis.cancel(); if (speechSynthesis.paused) speechSynthesis.resume(); }
-  document.querySelectorAll('.vs.now').forEach(x => x.classList.remove('now'));
+  tts.run++;
+  tts.paused = false;
+  if (HAS_TTS) {
+    speechSynthesis.cancel();
+    if (speechSynthesis.paused) speechSynthesis.resume();
+  }
+  curUtt = null;
+  var now = document.querySelectorAll('.vs.now');
+  for (var i = 0; i < now.length; i++) setClass(now[i], 'now', false);
 }
 function stopAll() { stopMic(); stopSpeech(); setNote('정지했습니다.'); }
+/* 한 장을 다 읽으면 기록하고, 다음 버튼을 깜박이게 하고, "다음"이라는 말을 기다립니다 */
 function chapterFinished(bi, c) {
   stopSpeech();
-  const ok = markRead(bi, c);
-  nextReady = true;
-  $('next').classList.add('ready');
-  startMic();
-  setNote(`${BOOK_NAMES[bi]} ${c}장을 다 읽었습니다. 다음 장 버튼을 누르거나 "다음"이라고 말하면 다음 장 1절부터 읽습니다.` + (ok ? '' : ' (로그인하면 기록이 저장됩니다)'));
+  markRead(bi, c);
+  setNextReady(true);
+  if (SR) startMic();
+  setNote(BOOK_NAMES[bi] + ' ' + c + '장을 다 읽었습니다. 깜박이는 다음 버튼을 누르거나 "다음"이라고 말하면 다음 장을 바로 읽습니다.' + (SR ? '' : ' (이 기기는 음성 인식이 없어서 버튼으로만 넘어갑니다)'));
 }
 
 /* ---------- 말로 다음 ---------- */
-function micLabel() { $('mic').textContent = micOn ? '🎤 듣는 중' : '🎤 말로 다음'; }
+function micLabel() {
+  var list = document.querySelectorAll('[data-act="mic"]');
+  for (var i = 0; i < list.length; i++) list[i].textContent = micOn ? '🎤 듣는 중' : '🎤 말로 다음';
+}
 function startMic() {
-  if (!SR) { setNote('이 브라우저는 음성 인식을 지원하지 않습니다.'); return; }
+  if (!SR) { setNote('이 기기는 음성 인식을 지원하지 않습니다. 다음 버튼을 누르세요.'); return; }
   if (micOn) return;
-  rec2 = new SR();
-  rec2.lang = 'ko-KR';
-  rec2.continuous = true;
-  rec2.interimResults = false;
-  rec2.onresult = e => {
-    for (let k = e.resultIndex; k < e.results.length; k++) {
-      const said = e.results[k][0].transcript || '';
-      if (/다음/.test(said) && nextReady) { stopMic(); moveChapter(1); return; }
-    }
-  };
-  rec2.onerror = e => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-      micOn = false; rec2 = null; micLabel();
-      setNote('마이크 사용이 허용되지 않았습니다. 브라우저에서 마이크를 허락해 주세요.');
-    }
-  };
-  rec2.onend = () => { if (micOn && rec2) { try { rec2.start(); } catch (_) {} } };
-  micOn = true;
-  try { rec2.start(); } catch (_) { micOn = false; rec2 = null; }
+  try {
+    rec2 = new SR();
+    rec2.lang = 'ko-KR';
+    rec2.continuous = true;
+    rec2.interimResults = false;
+    rec2.onresult = function (e) {
+      for (var k = e.resultIndex; k < e.results.length; k++) {
+        var said = e.results[k][0].transcript || '';
+        if (NEXT_RE.test(said) && nextReady) { stopMic(); moveChapter(1); return; }
+      }
+    };
+    rec2.onerror = function (e) {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        micOn = false; rec2 = null; micLabel();
+        setNote('마이크 사용이 허용되지 않았습니다. 🎤 버튼을 눌러 마이크를 허락해 주세요.');
+      }
+    };
+    rec2.onend = function () {
+      /* 옛 기기는 말이 없으면 바로 멈추므로 잠깐 쉬었다가 다시 켭니다 */
+      if (micOn && rec2) setTimeout(function () { if (micOn && rec2) { try { rec2.start(); } catch (e) {} } }, 300);
+    };
+    micOn = true;
+    rec2.start();
+  } catch (e) {
+    micOn = false; rec2 = null;
+    setNote('마이크를 켜지 못했습니다. 🎤 버튼을 한 번 눌러 보시고, 안 되면 다음 버튼을 누르세요.');
+  }
   micLabel();
 }
 function stopMic() {
   micOn = false;
-  if (rec2) { const r = rec2; rec2 = null; r.onend = null; try { r.stop(); } catch (_) {} }
+  if (rec2) {
+    var r = rec2;
+    rec2 = null;
+    r.onend = null;
+    try { r.stop(); } catch (e) {}
+  }
   micLabel();
 }
 
 /* ---------- 각장 통독표 ---------- */
 function renderPlan() {
-  const read = rec.read || {};
-  const total = BOOK_CHAPTERS.length;
-  let done = 0;
-  BOOK_CHAPTERS.forEach(([bi, c]) => { if (read[bi + '-' + c]) done++; });
-  $('pcount').textContent = login ? `${done} / ${total}장 완료` : '로그인하면 읽은 장이 저장되고 체크됩니다';
-  $('pfill').style.width = (total ? done / total * 100 : 0).toFixed(1) + '%';
-  let html = '';
-  BOOK_NAMES.forEach((name, bi) => {
-    const n = BOOK_CH[bi];
-    let bd = 0;
-    const cells = [];
-    for (let c = 1; c <= n; c++) {
-      const ok = !!read[bi + '-' + c];
+  var read = rec.read || {};
+  var total = BOOK_CHAPTERS.length, done = 0, i;
+  for (i = 0; i < total; i++) if (read[BOOK_CHAPTERS[i][0] + '-' + BOOK_CHAPTERS[i][1]]) done++;
+  $('pcount').textContent = done + ' / ' + total + '장 완료 (' + (login ? '서버와 맞춰 저장됩니다' : '이 기기에만 저장됩니다') + ')';
+  $('pfill').style.width = (total ? Math.round(done / total * 1000) / 10 : 0) + '%';
+  var html = '';
+  for (var bi = 0; bi < BOOK_NAMES.length; bi++) {
+    var n = BOOK_CH[bi], bd = 0, cells = '';
+    for (var c = 1; c <= n; c++) {
+      var ok = !!read[bi + '-' + c];
       if (ok) bd++;
-      cells.push(`<button class="cell${ok ? ' done' : ''}" data-rc="${bi}-${c}">${c}${ok ? ' ✔' : ''}</button>`);
+      cells += '<button type="button" class="cell' + (ok ? ' done' : '') + '" data-rc="' + bi + '-' + c + '">' + c + (ok ? ' ✔' : '') + '</button>';
     }
-    html += `<div class="plan-book${bd === n ? ' all' : ''}"><div class="ph"><b>${esc(name)}</b><span class="note">${bd} / ${n}장</span></div><div class="grid">${cells.join('')}</div></div>`;
-  });
+    html += '<div class="plan-book' + (bd === n ? ' all' : '') + '"><div class="ph"><b>' + esc(BOOK_NAMES[bi]) + '</b> <span class="note">' + bd + ' / ' + n + '장</span></div><div>' + cells + '</div></div>';
+  }
   $('ptable').innerHTML = html;
 }
 
-/* ---------- 탭 · 연결 ---------- */
+/* ---------- 탭 · 버튼 연결 ---------- */
 function showTab(name) {
-  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
-  $('pane-read').hidden = name !== 'read';
-  $('pane-plan').hidden = name !== 'plan';
+  var tabs = document.querySelectorAll('[data-tab]');
+  for (var i = 0; i < tabs.length; i++) setClass(tabs[i], 'tabbtn-off', tabs[i].getAttribute('data-tab') !== name);
+  $('pane-read').hidden = (name !== 'read');
+  $('pane-plan').hidden = (name !== 'plan');
   if (name === 'plan') renderPlan();
 }
-document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
-$('prev').onclick = () => moveChapter(-1);
-$('next').onclick = () => moveChapter(1);
-$('fdn').onclick = () => fontStep(-1);
-$('fup').onclick = () => fontStep(1);
-$('copy').onclick = copyChapter;
-$('cont').onclick = continueReading;
-$('play').onclick = () => {
-  if (tts.paused) { speechSynthesis.resume(); tts.paused = false; setNote('다시 듣는 중'); }
-  else playFrom(tts.idx);
-};
-$('pause').onclick = () => { if (!hasTTS || tts.paused) return; speechSynthesis.pause(); tts.paused = true; setNote('일시정지'); };
-$('stop').onclick = stopAll;
-$('done').onclick = () => {
-  const [bi, c] = pos();
-  stopAll();
-  if (markRead(bi, c)) setNote(`${BOOK_NAMES[bi]} ${c}장을 읽음으로 표시했습니다.`);
-  else setNote('로그인하면 통독 기록이 저장됩니다.');
-};
-$('mic').onclick = () => { if (micOn) stopMic(); else startMic(); };
-$('book').onchange = () => setPos(Number($('book').value), 1);
-$('ch').onchange = () => setPos(pos()[0], Number($('ch').value));
-$('text').addEventListener('click', e => {
-  const v = e.target.closest('.vs');
-  if (!v) return;
-  if (String(window.getSelection && window.getSelection())) return;
-  playFrom(Number(v.dataset.v));
+function act(name) {
+  if (name === 'prev') moveChapter(-1);
+  else if (name === 'next') moveChapter(1);
+  else if (name === 'play') {
+    if (tts.paused) { speechSynthesis.resume(); tts.paused = false; setNote('다시 듣는 중'); }
+    else playFrom(tts.idx);
+  }
+  else if (name === 'pause') {
+    if (!HAS_TTS || tts.paused) return;
+    speechSynthesis.pause(); tts.paused = true; setNote('일시정지');
+  }
+  else if (name === 'stop') stopAll();
+  else if (name === 'mic') { if (micOn) stopMic(); else startMic(); }
+  else if (name === 'done') { var p = pos(); stopAll(); chapterFinished(p[0], p[1]); }
+  else if (name === 'fdn') fontStep(-1);
+  else if (name === 'fup') fontStep(1);
+  else if (name === 'copy') copyChapter();
+  else if (name === 'cont') continueReading();
+}
+document.addEventListener('click', function (e) {
+  var target = e.target || e.srcElement;
+  var b = findUp(target, 'data-act', null);
+  if (b) { act(b.getAttribute('data-act')); return; }
+  var t = findUp(target, 'data-tab', null);
+  if (t) { showTab(t.getAttribute('data-tab')); return; }
+  var v = findUp(target, 'data-v', null);
+  if (v && hasClass(v, 'vs')) {
+    var sel = window.getSelection ? String(window.getSelection()) : '';
+    if (!sel) playFrom(parseInt(v.getAttribute('data-v'), 10));
+    return;
+  }
+  var rc = findUp(target, 'data-rc', null);
+  if (rc) {
+    var parts = rc.getAttribute('data-rc').split('-');
+    showTab('read');
+    if (BIBLE) setPos(parseInt(parts[0], 10), parseInt(parts[1], 10));
+  }
 });
-$('ptable').addEventListener('click', e => {
-  const b = e.target.closest('[data-rc]');
-  if (!b) return;
-  const [bi, c] = b.dataset.rc.split('-').map(Number);
-  showTab('read');
-  if (BIBLE) setPos(bi, c);
+document.addEventListener('change', function (e) {
+  var el = e.target || e.srcElement;
+  if (hasClass(el, 'sel-book')) setPos(parseInt(el.value, 10), 1);
+  else if (hasClass(el, 'sel-ch')) { var p = pos(); setPos(p[0], parseInt(el.value, 10)); }
 });
+$('text').onscroll = function () { checkEnd(true); };
 
 /* ---------- 시작 ---------- */
-(async function init() {
-  $('book').innerHTML = BOOK_NAMES.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('');
+function init() {
+  $('bar-top').innerHTML = barHTML(false);
+  $('bar-bottom').innerHTML = barHTML(true);
+  var books = document.querySelectorAll('.sel-book'), html = '';
+  for (var i = 0; i < BOOK_NAMES.length; i++) html += '<option value="' + i + '">' + esc(BOOK_NAMES[i]) + '</option>';
+  for (var k = 0; k < books.length; k++) books[k].innerHTML = html;
   fillChapters(0, 1);
   applyFz();
+  if (HAS_TTS) {
+    fillVoices();
+    renderDevice();
+    speechSynthesis.onvoiceschanged = function () { fillVoices(); renderDevice(); };
+  } else {
+    renderDevice();
+  }
   renderLogin();
   showTab('read');
   renderPlan();
-  const ok = await loadBible();
-  if (ok) {
+  loadBible(function (ok) {
+    if (!ok) return;
     renderChapter();
-    await syncRec();
-    renderResume();
-    renderPlan();
-  }
-})();
+    syncRec(function () {
+      renderResume();
+      renderPlan();
+    });
+  });
+}
+init();
 </script>
 </body>
 </html>
