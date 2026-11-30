@@ -35,7 +35,7 @@ select, input { font-family: inherit; font-size: 15px; padding: 6px 8px; border:
 .plan-book { border-bottom: 1px solid #e5dfd3; padding: 8px 2px; }
 .plan-book.all .ph b { color: #4b7a3a; }
 .ph { margin-bottom: 4px; }
-.cell { display: inline-block; width: 46px; margin: 0 4px 4px 0; padding: 5px 0; text-align: center; border: 1px solid #e5dfd3; border-radius: 8px; background: #fff; color: #2b2a27; font-size: 14px; font-family: inherit; }
+.cell { display: inline-block; width: 54px; margin: 0 4px 6px 0; padding: 10px 0; cursor: pointer; text-align: center; border: 1px solid #e5dfd3; border-radius: 8px; background: #fff; color: #2b2a27; font-size: 14px; font-family: inherit; }
 .cell.done { background: #e8f0dc; color: #3b5a2a; font-weight: bold; }
 </style>
 </head>
@@ -61,6 +61,7 @@ select, input { font-family: inherit; font-size: 15px; padding: 6px 8px; border:
   <div id="pane-plan" hidden>
     <div class="card">
       <div class="note" id="pcount"></div>
+      <div class="note" id="phint" style="margin-bottom: 8px;"></div>
       <div class="bar"><i id="pfill" style="width: 0%;"></i></div>
       <div id="ptable"></div>
     </div>
@@ -568,6 +569,7 @@ function renderPlan() {
   var total = BOOK_CHAPTERS.length, done = 0, i;
   for (i = 0; i < total; i++) if (read[BOOK_CHAPTERS[i][0] + '-' + BOOK_CHAPTERS[i][1]]) done++;
   $('pcount').textContent = done + ' / ' + total + '장 완료 (' + (login ? '서버와 맞춰 저장됩니다' : '이 기기에만 저장됩니다') + ')';
+  $('phint').textContent = '장 칸을 누르면 읽음 ↔ 안 읽음이 바뀝니다. 본문을 읽으려면 위의 "성경 읽기" 탭을 누르세요.';
   $('pfill').style.width = (total ? Math.round(done / total * 1000) / 10 : 0) + '%';
   var html = '';
   for (var bi = 0; bi < BOOK_NAMES.length; bi++) {
@@ -580,6 +582,30 @@ function renderPlan() {
     html += '<div class="plan-book' + (bd === n ? ' all' : '') + '"><div class="ph"><b>' + esc(BOOK_NAMES[bi]) + '</b> <span class="note">' + bd + ' / ' + n + '장</span></div><div>' + cells + '</div></div>';
   }
   $('ptable').innerHTML = html;
+}
+
+/* ---------- 통독표에서 직접 읽음 · 안 읽음 바꾸기 ---------- */
+function pushNow() {
+  if (!login) return;
+  clearTimeout(pushTimer);
+  post({ action: 'bibleSave', password: login.pw, data: rec }, function (out) {
+    if (!out || !out.ok) pushTimer = setTimeout(pushRec, 30000);
+  });
+}
+function toggleRead(bi, c) {
+  var k = bi + '-' + c;
+  if (rec.read[k]) {
+    delete rec.read[k];
+    if (rec.resume && rec.resume.bi === bi && rec.resume.c === c) rec.resume = null;
+    setNote(BOOK_NAMES[bi] + ' ' + c + '장을 안 읽은 것으로 바꿨습니다.');
+  } else {
+    rec.read[k] = Date.now();
+    setNote(BOOK_NAMES[bi] + ' ' + c + '장을 읽은 것으로 표시했습니다.');
+  }
+  saveLocal();
+  pushNow();   /* 서버에도 바로 올려야, 다음에 맞출 때 되돌아가지 않습니다 */
+  renderPlan();
+  renderResume();
 }
 
 /* ---------- 탭 · 버튼 연결 ---------- */
@@ -624,8 +650,7 @@ document.addEventListener('click', function (e) {
   var rc = findUp(target, 'data-rc', null);
   if (rc) {
     var parts = rc.getAttribute('data-rc').split('-');
-    showTab('read');
-    if (BIBLE) setPos(parseInt(parts[0], 10), parseInt(parts[1], 10));
+    toggleRead(parseInt(parts[0], 10), parseInt(parts[1], 10));
   }
 });
 document.addEventListener('change', function (e) {
