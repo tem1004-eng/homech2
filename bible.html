@@ -184,6 +184,7 @@ function barHTML(isBottom) {
      + '</div>';
   h += '<div class="row">'
      + '<button type="button" class="btn" data-act="play">🔊 듣기</button> '
+     + '<button type="button" class="btn sub" data-act="test">🔊 소리 테스트</button> '
      + '<button type="button" class="btn" data-act="pause">⏸ 일시정지</button> '
      + '<button type="button" class="btn" data-act="stop">⏹ 정지</button> '
      + '<button type="button" class="btn sub" data-act="mic">🎤 말로 다음</button> '
@@ -472,6 +473,11 @@ function speakAt(run, i) {
   var voiceEl = document.getElementById('voice');
   var vi = voiceEl ? parseInt(voiceEl.value, 10) : 0;
   if (vs[vi]) u.voice = vs[vi];
+  var started = false;
+  u.onstart = function () { started = true; };
+  setTimeout(function () {
+    if (!started && run === tts.run) setNote('소리가 아직 나오지 않습니다. 🔊 소리 테스트 버튼을 눌러 원인을 확인해 주세요.');
+  }, 3000);
   u.onend = function () {
     if (run !== tts.run) return;
     markVerseDone(bi, c, i);
@@ -480,6 +486,20 @@ function speakAt(run, i) {
   u.onerror = function () {
     if (run === tts.run) setNote('소리를 재생하지 못했습니다. 이 기기의 음성 설정을 확인해 주세요.');
   };
+  speechSynthesis.speak(u);
+}
+function speechTest() {
+  if (!HAS_TTS) { setNote('이 브라우저에는 소리 기능이 없습니다. 삼성 인터넷이나 크롬으로 열어 주세요.'); return; }
+  try { speechSynthesis.cancel(); if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {}
+  var u = new SpeechSynthesisUtterance('테스트입니다');
+  curUtt = u;
+  u.lang = 'ko-KR';
+  var started = false;
+  var t = setTimeout(function () {
+    if (!started) setNote('소리 엔진이 응답하지 않습니다. 설정 > 일반 관리 > 음성 입력 및 출력 > 텍스트 음성 변환에서 엔진(삼성 TTS 또는 Google)을 고르고, 한국어 음성을 내려받아 주세요.');
+  }, 3000);
+  u.onstart = function () { started = true; clearTimeout(t); setNote('소리 출력이 확인되었습니다. 듣기 버튼을 쓰셔도 됩니다.'); };
+  u.onerror = function (e) { clearTimeout(t); setNote('소리 오류: ' + ((e && e.error) || '알 수 없음') + ' (이 문구를 알려 주세요)'); };
   speechSynthesis.speak(u);
 }
 function playFrom(i) {
@@ -623,6 +643,7 @@ function act(name) {
     if (tts.paused) { speechSynthesis.resume(); tts.paused = false; setNote('다시 듣는 중'); }
     else playFrom(tts.idx);
   }
+  else if (name === 'test') speechTest();
   else if (name === 'pause') {
     if (!HAS_TTS || tts.paused) return;
     speechSynthesis.pause(); tts.paused = true; setNote('일시정지');
